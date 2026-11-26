@@ -853,6 +853,8 @@ class Stash():
             res.add("{recipe}-ptest".format(recipe=_pn))
             res.update(["{recipe}-{pkg}".format(recipe=_pn, pkg=x)
                         for x in ["src", "dbg", "staticdev", "dev", "doc", "locale"]])
+            for pkg in CONSTANTS.PackagesKnown:
+                res.add(pkg.replace("${PN}", "" if strippn else _pn))
             for item in _comp:
                 for pkg in [x for x in self.SafeLineSplit(self.ExpandTerm(_file, item.VarValueStripped, spare=["PN"])) if x]:
                     if not strippn:
