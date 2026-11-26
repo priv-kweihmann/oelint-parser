@@ -240,6 +240,43 @@ def prepare_lines(_file: str, lineOffset: int = 0, negative: bool = False) -> Li
     return prep_lines
 
 
+def _included_extent(stash: object, path: str) -> int:
+    """Get the highest line number of a file, including all files it includes (nested)
+
+    Args:
+        stash (oelint_parser.cls_stash.Stash): Stash object
+        path (str): Full path to the file, that was just added to the stash
+
+    Returns:
+        int: highest line number
+    """
+    seen = set()
+    todo = [os.path.abspath(path)]
+    res = 0
+    while todo:
+        _current = todo.pop()
+        if _current in seen:
+            continue
+        seen.add(_current)
+        res = max(res, max((x.Line for x in stash.GetItemsFor(filename=_current, nolink=True)), default=0))
+        todo.extend(stash.GetLinksForFile(_current))
+    return res
+
+
+def _included_offset(stash: object, path: str, line: int) -> int:
+    """Get the number of lines an included file adds to the including file
+
+    Args:
+        stash (oelint_parser.cls_stash.Stash): Stash object
+        path (str): Full path to the file, that was just added to the stash
+        line (int): Line of the statement, that included the file
+
+    Returns:
+        int: number of lines to add, never negative
+    """
+    return max(0, _included_extent(stash, path) - line)
+
+
 def get_items(stash: object,
               _file: str,
               lineOffset: int = 0,
@@ -355,7 +392,7 @@ def get_items(stash: object,
                             tmp = stash.AddFile(
                                 _path, lineOffset=line["line"], forcedLink=_file)
                             if any(tmp):
-                                includeOffset += max([x.InFileLine for x in tmp])
+                                includeOffset += _included_offset(stash, _path, line["line"])
                     parameter['statement'] = m.group("statement")
                     parameter['classes'] = m.group("inhname")
                     parameter['inherit_file_paths'] = _found_paths
@@ -382,7 +419,7 @@ def get_items(stash: object,
                             tmp = stash.AddFile(
                                 _path, lineOffset=line["line"], forcedLink=_file)
                             if any(tmp):
-                                includeOffset += max([x.InFileLine for x in tmp])
+                                includeOffset += _included_offset(stash, _path, line["line"])
                     parameter['statement'] = 'INHERIT'
                     parameter['classes'] = m.group("inhname")
                     parameter['inherit_file_paths'] = _found_paths
@@ -447,7 +484,7 @@ def get_items(stash: object,
                         tmp = stash.AddFile(
                             _path, lineOffset=line["line"], forcedLink=_file)
                         if any(tmp):
-                            includeOffset += max([x.InFileLine for x in tmp])
+                            includeOffset += _included_offset(stash, _path, line["line"])
                     parameter['incname'] = m.group("incname")
                     parameter['fileincluded'] = _path or ''
                     parameter['statement'] = m.group("statement")
