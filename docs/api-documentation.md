@@ -184,6 +184,7 @@
     * [FunctionsOrder](#oelint_parser.constants.Constants.FunctionsOrder)
     * [MirrorsKnown](#oelint_parser.constants.Constants.MirrorsKnown)
     * [VariablesKnown](#oelint_parser.constants.Constants.VariablesKnown)
+    * [PackagesKnown](#oelint_parser.constants.Constants.PackagesKnown)
     * [DistrosKnown](#oelint_parser.constants.Constants.DistrosKnown)
     * [MachinesKnown](#oelint_parser.constants.Constants.MachinesKnown)
     * [ImagesClasses](#oelint_parser.constants.Constants.ImagesClasses)
@@ -3194,6 +3195,21 @@ Known variables
 **Returns**:
 
 - `list` - List of known variables
+
+<a id="oelint_parser.constants.Constants.PackagesKnown"></a>
+
+#### PackagesKnown
+
+```python
+@property
+def PackagesKnown() -> List[str]
+```
+
+Known packages, that are not visible in the recipe
+
+**Returns**:
+
+- `list` - List of known packages
 
 <a id="oelint_parser.constants.Constants.DistrosKnown"></a>
 

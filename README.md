@@ -189,6 +189,7 @@ Each of the method accepts a dictionary with the same key mapping as listed belo
 | ignore/include         | list | include/require files to ignore in parsing            | `oelint_parse.constants.CONSTANT.IncludeIgnore`   |
 | images/known-classes   | list | bbclasses to be known to be used in images            | `oelint_parse.constants.CONSTANT.ImagesClasses`   |
 | images/known-variables | list | variables known to be used in images                  | `oelint_parse.constants.CONSTANT.ImagesVariables` |
+| packages/known         | list | packages not visible in the recipe                    | `oelint_parse.constants.CONSTANT.PackagesKnown`   |
 | replacements/distros   | list | known distro overrides                                | `oelint_parse.constants.CONSTANT.DistrosKnown`    |
 | replacements/machines  | list | known machine overrides                               | `oelint_parse.constants.CONSTANT.MachinesKnown`   |
 | replacements/mirrors   | dict | known mirrors                                         | `oelint_parse.constants.CONSTANT.MirrorsKnown`    |

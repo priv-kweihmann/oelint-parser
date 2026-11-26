@@ -17,6 +17,7 @@ class OelintParserImageTest(unittest.TestCase):
         assert (any(_const.FunctionsOrder))
         assert (any(_const.DistrosKnown))
         assert _const.MachinesKnown == []
+        assert _const.PackagesKnown == []
         assert (any(_const.MirrorsKnown))
         assert (any(_const.SetsBase))
 

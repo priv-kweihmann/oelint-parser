@@ -129,6 +129,15 @@ class Constants():
         return self.GetByPath('variables/known')
 
     @property
+    def PackagesKnown(self) -> List[str]:
+        """Known packages, that are not visible in the recipe
+
+        Returns:
+            list: List of known packages
+        """
+        return self.GetByPath('packages/known')
+
+    @property
     def DistrosKnown(self) -> List[str]:
         """Known distros
 

@@ -37,6 +37,9 @@
             "IMAGE_ROOTFS_EXTRA_SPACE"
         ]
     },
+    "packages": {
+        "known": []
+    },
     "replacements": {
         "distros": [
             "nodistro",
