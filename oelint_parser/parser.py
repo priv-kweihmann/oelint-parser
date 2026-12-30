@@ -1,5 +1,6 @@
 import collections
 import os
+from itertools import chain
 from typing import Iterable, List
 
 import regex
@@ -30,8 +31,9 @@ INLINE_BLOCK = "!!!inlineblock!!!"
 
 __regex_var = regex.compile(
     r"^(?P<varname>([A-Z0-9a-z_.-]|\$|\{|\}|:)+?)(?P<varop>(\s|\t)*(\+|\?|\:|\.)*=(\+|\.)*(\s|\t)*)(?P<varval>.*)")
-__regex_func = regex.compile(
-    r"^((?P<py>python)\s*|(?P<fr>fakeroot\s*))*(?P<func>[\w\.\-\+\{\}:\$]+)?\s*\(\s*\)\s*\{(?P<funcbody>.*)\s*\}")
+__func_start_regexp__ = regex.compile(
+    r"^((?P<py>python)\s*|(?P<fr>fakeroot\s*))*(?P<func>[\w\.\-\+\{\}:\$]+)?\s*\(\s*\)\s*\{")
+__regex_func = regex.compile(__func_start_regexp__.pattern + r"(?P<funcbody>.*)\s*\}")
 __regex_inherit = regex.compile(
     r"^(\s|\t)*(?P<statement>inherit(_defer)*)(\s+|\t+)(?P<inhname>.+)")
 __regex_inherit_glob = regex.compile(
@@ -59,8 +61,6 @@ __regex_unset = regex.compile(
 __regex_addfragments = regex.compile(
     r"addfragments\s+(?P<path>.+)\s+(?P<variable>.+)\s+(?P<flagged>.+)")
 __regex_includeall = regex.compile(r"include_all\s+(?P<file>.+)")
-__func_start_regexp__ = regex.compile(
-    r".*(((?P<py>python)|(?P<fr>fakeroot))\s*)*(?P<func>[\w\.\-\+\{\}\$]+)?\s*\(\s*\)\s*\{")
 __next_line_regex__ = regex.compile(r"\\\s*\n")
 __valid_func_name_regex__ = regex.compile(r"^[A-Za-z0-9#]+")
 
@@ -88,6 +88,47 @@ def get_full_scope(_string: str, offset: int, _sstart: int, _send: int) -> str:
         if scopelevel < 0:
             break
     return _string[:pos + offset]
+
+
+def _function_body(lines: Iterable[str], *, python: bool) -> str:
+    """Collect the original lines through the closing brace of a task."""
+    body = []
+    depth = 0
+    quote = ''
+    for line in lines:
+        body.append(line)
+        # A normal BitBake terminator also lets the linter recover from
+        # an unterminated string. Keep accepting indented and inline ends.
+        if depth == 0 and line.rstrip() == '}':
+            break
+
+        pos = 0
+        while pos < len(line):
+            char = line[pos]
+            if char == '\\' and (python or quote != "'"):
+                # In shell single quotes even a backslash is literal.
+                pos += 2
+                continue
+            if quote:
+                if line.startswith(quote, pos):
+                    pos += len(quote)
+                    quote = ''
+                    continue
+            elif char in ('"', "'"):
+                quote = char * 3 if python and line.startswith(char * 3, pos) else char
+                pos += len(quote)
+                continue
+            elif char == '#' and (python or pos == 0 or line[pos - 1].isspace()):
+                # A shell parameter expansion such as ${path##*/} isn't a comment.
+                break
+            elif char == '{':
+                depth += 1
+            elif char == '}':
+                depth -= 1
+            pos += 1
+        if depth < 0:
+            break
+    return ''.join(body)
 
 
 def prepare_lines_subparser(_iter: Iterable, lineOffset: int, num: int, line: int, raw_line: str = None, negative: bool = False) -> tuple[dict, str, int]:
@@ -126,21 +167,10 @@ def prepare_lines_subparser(_iter: Iterable, lineOffset: int, num: int, line: in
                 # ordinary function and propagate all the way up to the
                 # caller.
                 pass
-        elif RegexRpl.match(__func_start_regexp__, res):
-            _, line = _iter.__next__()
-            stopiter = False
-            scope_level = 0
-            while not stopiter:
-                res += line
-                scope_level += line.count('{')
-                scope_level -= line.count('}')
-                if scope_level < 0:
-                    stopiter = True
-                    break
-                try:
-                    _, line = _iter.__next__()
-                except StopIteration:
-                    stopiter = True
+        elif header := RegexRpl.match(__func_start_regexp__, res):
+            # Include anything after the opening brace on the header line.
+            body = chain([res[header.end():]], (text for _, text in _iter))
+            res = header.group() + _function_body(body, python=bool(header.group('py')))
         elif RegexRpl.search(__regex_comments_pure, res):
             stopiter = False
             while not stopiter:
