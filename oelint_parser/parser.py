@@ -154,7 +154,12 @@ def prepare_lines_subparser(_iter: Iterable, lineOffset: int, num: int, line: in
     def iterate(_iter: Iterable, buffer: str) -> tuple[str, str]:
         res = buffer
         next_ = ''
-        if RegexRpl.search(__next_line_regex__, res):
+        if header := RegexRpl.match(__func_start_regexp__, res):
+            # A continuation on the header belongs to the task body. The
+            # generic continuation reader would stop at its first command.
+            body = chain([res[header.end():]], (text for _, text in _iter))
+            res = header.group() + _function_body(body, python=bool(header.group('py')))
+        elif RegexRpl.search(__next_line_regex__, res):
             try:
                 _, line = _iter.__next__()
                 while RegexRpl.search(__next_line_regex__, line):
@@ -168,10 +173,6 @@ def prepare_lines_subparser(_iter: Iterable, lineOffset: int, num: int, line: in
                 # ordinary function and propagate all the way up to the
                 # caller.
                 pass
-        elif header := RegexRpl.match(__func_start_regexp__, res):
-            # Include anything after the opening brace on the header line.
-            body = chain([res[header.end():]], (text for _, text in _iter))
-            res = header.group() + _function_body(body, python=bool(header.group('py')))
         elif RegexRpl.search(__regex_comments_pure, res):
             stopiter = False
             while not stopiter:

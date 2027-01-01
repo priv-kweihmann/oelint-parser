@@ -91,6 +91,19 @@ class TestOelintSnippets(TestBaseClass):
         assert isinstance(items[1], Variable)
         assert items[1].InFileLine == task.count('\n') + 1
 
+    def test_continued_function_header_with_literal_brace(self):
+        from oelint_parser.cls_item import Function, Variable
+        from oelint_parser.cls_stash import Stash
+
+        task = "foo() { \\\n    echo '}'\n    echo done\n}\n"
+        path = self.create_tempfile('test-continued.bb', task + 'AFTER = "1"\n')
+        func, after = Stash().AddFile(path)
+        assert isinstance(func, Function)
+        assert func.RealRaw == task
+        assert 'echo done' in func.FuncBody
+        assert isinstance(after, Variable)
+        assert after.InFileLine == 5
+
     @pytest.mark.parametrize('task', [
         "do_foo() { echo '}'; }\n",
         "do_foo() {\n    echo '}'\n    } # end\n",
